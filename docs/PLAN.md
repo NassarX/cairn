@@ -2,7 +2,7 @@
 
 Cairn is an open-source knowledge layer for teams and their coding agents, built as a fork of [QM](https://github.com/yc-software/qm). A cairn is a stack of stones that marks the trail for whoever walks it next. When work finishes, Cairn leaves sourced, graded claims behind so the next person or agent does not start from zero.
 
-Status: pre-release. Last updated 2026-12-13. Nothing here is a promise; phases are marked done or in progress, and later work is listed below them.
+Status: pre-release. Last updated 2026-12-13. Nothing here is a promise; phases are marked done or built, and later work is listed below them.
 
 ## The problem
 
@@ -48,12 +48,12 @@ Studies that shaped it: automatic rationale identification across commit message
 
 **Release 0.1** has eleven tasks in four phases, with a human review at each checkpoint.
 
-| Phase             | What                                                                                                                                           | Status      |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| 0. Verify         | A spike confirms QM's skill-pack, MCP and `qm init` integration points work                                                                    | Done        |
-| 1. The spine      | Container dev environment; item schema and parser; linter and `cairn lint`; `cairn init` with optional import of existing ADRs and agent files | Done        |
-| 2. The front door | `source-changed` check; PR-close drafting skill; PR template and CI check; confirmation by a second person's review                            | Done        |
-| 3. Release        | Read-only MCP server; smoke eval; docs and governance; version 0.1.0                                                                           | In progress |
+| Phase             | What                                                                                                                                           | Status |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
+| 0. Verify         | A spike confirms QM's skill-pack, MCP and `qm init` integration points work                                                                    | Done   |
+| 1. The spine      | Container dev environment; item schema and parser; linter and `cairn lint`; `cairn init` with optional import of existing ADRs and agent files | Done   |
+| 2. The front door | `source-changed` check; PR-close drafting skill; PR template and CI check; confirmation by a second person's review                            | Done   |
+| 3. Release        | Read-only MCP server; smoke eval; docs and governance; version 0.1.0                                                                           | Built  |
 
 **Later**, each only once someone uses the step before it: use ledger and trust page, owner routing from CODEOWNERS, staleness reports, an "agreed against built" check, a plug-in protocol and registry (after a security design), QM patches, upstream proposals (not before six months).
 
@@ -95,4 +95,4 @@ We read these at summary level. A proper literature pass is still open.
 
 ## Governance
 
-MIT licence, matching QM. DCO sign-off on commits. Schema and protocol changes will go through a short written proposal with a one-week comment window. The core stays small on purpose; growth will happen in plug-ins, which will live in their own repositories.
+MIT licence, matching QM. DCO sign-off on commits. Schema and protocol changes go through a short written proposal with a one-week comment window. The core stays small on purpose; growth will happen in plug-ins, which will live in their own repositories.

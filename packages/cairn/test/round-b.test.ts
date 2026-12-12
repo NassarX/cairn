@@ -335,6 +335,19 @@ test("ci cap: a git error fails closed", async () => {
   assert.match(r.out, /^fail new-items: /m);
 });
 
+test("README documents the new rules, the tripwire caveat and the cap", async () => {
+  const readme = (await readFile(new URL("../../../README-CAIRN.md", import.meta.url), "utf8")).replace(/\s+/g, " ");
+  for (const s of [
+    "`controls`",
+    "`secrets`",
+    "`field-caps`",
+    "tripwire",
+    "MAX_NEW_ITEMS = 20",
+    "too many new knowledge items in one PR",
+  ])
+    assert.ok(readme.includes(s), s);
+});
+
 test("every secret pattern lints a 200 KB adversarial string quickly", () => {
   const prefixes = [
     "AKIA",
