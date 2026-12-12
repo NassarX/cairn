@@ -1,0 +1,18 @@
+{
+  "id": "vite-13355",
+  "issue": "https://github.com/vitejs/vite/issues/13355",
+  "codeCommit": "12e709ca4df1059747db1cb7c5d1cd71aba79a24",
+  "verdict": "built",
+  "points": [
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/vitejs/vite/issues/13355#issuecomment-1566638265",
+      "paths": ["packages/vite/src/node/plugins/html.ts"]
+    },
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/vitejs/vite/pull/23387#issuecomment-5491198228",
+      "paths": ["packages/vite/src/node/plugins/html.ts"]
+    }
+  ]
+}

@@ -324,7 +324,7 @@ export function lintItem(item: Item, file: string): Finding[] {
   return RULES.flatMap((rule) => rule(item, file));
 }
 
-function duplicateIds(items: { file: string; item: Item }[]): Finding[] {
+export function duplicateIds(items: { file: string; item: Item }[]): Finding[] {
   const byId = new Map<string, string[]>();
   for (const { file, item } of items) {
     const key = item.id.toLowerCase();

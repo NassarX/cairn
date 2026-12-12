@@ -12,6 +12,7 @@ import { findRepoRoot } from "./repo-root.ts";
 import { displayText, formatFinding, lintStore } from "./lint.ts";
 import { assertSafeStoreDir, assertSafeWritePath } from "./safe-path.ts";
 import { defaultExec, defaultSources, type Exec, type Source } from "./sources.ts";
+import { serveStdio } from "./mcp/server.ts";
 import { loadStore } from "./store.ts";
 
 export const RUN_CAP = 200;
@@ -19,7 +20,7 @@ export const RUN_CAP = 200;
 export const VERSION = "0.1.0";
 
 const USAGE =
-  "usage: cairn --version | cairn lint [dir] | cairn init [--import] [dir] | cairn check [dir] [--fail-on-stale] [--write] [--repo dir] | cairn draft-context --pr <github://owner/repo/pull/N> | cairn propose [--store dir] --drafted-by <agent|uri> [file|-] | cairn ci --pr <N> --repo <owner/repo> --store <dir> --base <sha> --drafter <login> --pr-body-file <f> --changed-files <f> --reviews-file <f> [--repo-dir dir]\n";
+  "usage: cairn --version | cairn lint [dir] | cairn init [--import] [dir] | cairn check [dir] [--fail-on-stale] [--write] [--repo dir] | cairn draft-context --pr <github://owner/repo/pull/N> | cairn propose [--store dir] --drafted-by <agent|uri> [file|-] | cairn mcp [--store dir] | cairn ci --pr <N> --repo <owner/repo> --store <dir> --base <sha> --drafter <login> --pr-body-file <f> --changed-files <f> --reviews-file <f> [--repo-dir dir]\n";
 
 export type Deps = { makeSources?: (repoDir: string) => Source[]; exec?: Exec; readStdin?: () => Promise<string> };
 
@@ -67,8 +68,23 @@ async function run(argv: string[], deps: Deps): Promise<number> {
   if (argv[0] === "draft-context") return draftContext(argv.slice(1), deps);
   if (argv[0] === "ci") return ciCommand(argv.slice(1), USAGE, deps.exec);
   if (argv[0] === "propose") return propose(argv.slice(1), deps);
+  if (argv[0] === "mcp") return mcp(argv.slice(1));
   process.stderr.write(USAGE);
   return 2;
+}
+
+async function mcp(rest: string[]): Promise<number> {
+  const ok = rest.length === 0 || (rest.length === 2 && rest[0] === "--store" && !(rest[1] as string).startsWith("-"));
+  if (!ok) {
+    process.stderr.write(USAGE);
+    return 2;
+  }
+  const given = rest[1];
+  const root = await findRepoRoot(process.cwd(), process.cwd());
+  const store = given === undefined ? () => resolveStore(root) : () => assertSafeStoreDir(given);
+  process.stderr.write(`cairn mcp: serving ${await store()} (read-only)\n`);
+  await serveStdio(store);
+  return 0;
 }
 
 async function draftContext(rest: string[], deps: Deps): Promise<number> {

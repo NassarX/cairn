@@ -1,0 +1,23 @@
+{
+  "id": "pytest-6881",
+  "issue": "https://github.com/pytest-dev/pytest/issues/6881",
+  "codeCommit": "d776e8d72707e223330cc6c48f52a47765fac721",
+  "verdict": "not built",
+  "points": [
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/pytest-dev/pytest/issues/6881#issuecomment-2180914176",
+      "paths": ["src/_pytest/python.py"]
+    },
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/pytest-dev/pytest/issues/6881#issuecomment-2180914176",
+      "paths": ["src/_pytest/python.py"]
+    },
+    {
+      "inCode": "no",
+      "comment": "https://github.com/pytest-dev/pytest/issues/6881#issuecomment-2180914176",
+      "paths": ["src/_pytest/python.py"]
+    }
+  ]
+}

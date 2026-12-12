@@ -2,7 +2,7 @@
 
 Cairn is an open-source knowledge layer for teams and their coding agents, built as a fork of [QM](https://github.com/yc-software/qm). A cairn is a stack of stones that marks the trail for whoever walks it next. When work finishes, Cairn leaves sourced, graded claims behind so the next person or agent does not start from zero.
 
-Status: pre-release. Last updated 2026-12-13. Nothing here is a promise; phases are marked done or planned, and later work is listed below them.
+Status: pre-release. Last updated 2026-12-13. Nothing here is a promise; phases are marked done or in progress, and later work is listed below them.
 
 ## The problem
 
@@ -23,7 +23,7 @@ Design rules (enforced by CI where the workflow is protected): only a person oth
 QM already provides the runtime: Slack and web, per-scope permissions, sandboxes, MCP connectors, skill packs pinned to a git commit, memory, and one-command cloud deploy. Cairn does not rebuild any of it.
 
 - Cairn is a fork of QM. Our code lives in **new directories**; release 0.1 changes one line of one QM file, `knip.json`, so QM's dead-code check knows the package. Any patch to QM is listed in `PATCHES.md`.
-- The core (`packages/cairn/`) is host-neutral TypeScript and does not import QM. A team without QM will be able to use the CLI and MCP server against its own git repo.
+- The core (`packages/cairn/`) is host-neutral TypeScript and does not import QM. A team without QM can use the CLI and MCP server against its own git repo.
 - Everything runs in containers. The host needs only Docker and git.
 - We do not send proposals to upstream QM for the first six months, until our additions are stable. After that, `PATCHES.md` becomes the first batch.
 
@@ -33,7 +33,7 @@ QM already provides the runtime: Slack and web, per-scope permissions, sandboxes
 | ---------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------- |
 | Fixed, deterministic checks around agents                              | Stripe Minions            | CI check, linter, drafting reads through read-only commands |
 | Teams own knowledge; agents draft, people review                       | Stripe Kai                | Owner as "who is asked first" (later)                       |
-| Judge by repeated tasks, not activity; stale knowledge poisons context | Airbnb Everest            | Smoke eval in 0.1; use ledger later                         |
+| Judge by repeated tasks, not activity; stale knowledge poisons context | Airbnb Everest            | Smoke eval now; use ledger later                            |
 | Reuse is review; never archive by age alone; count outcomes            | KCS                       | Stale items are labelled, never deleted                     |
 | Entry format, evidence grades, no names in entries                     | Keep the Why              | Base of the item format                                     |
 | Facts tied to evidence, flagged when it changes                        | OpenWiki                  | `source-changed` check                                      |
@@ -48,12 +48,12 @@ Studies that shaped it: automatic rationale identification across commit message
 
 **Release 0.1** has eleven tasks in four phases, with a human review at each checkpoint.
 
-| Phase             | What                                                                                                                                           | Status  |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| 0. Verify         | A spike confirms QM's skill-pack, MCP and `qm init` integration points work                                                                    | Done    |
-| 1. The spine      | Container dev environment; item schema and parser; linter and `cairn lint`; `cairn init` with optional import of existing ADRs and agent files | Done    |
-| 2. The front door | `source-changed` check; PR-close drafting skill; PR template and CI check; confirmation by a second person's review                            | Done    |
-| 3. Release        | Read-only MCP server; smoke eval; docs and governance; version 0.1.0                                                                           | Planned |
+| Phase             | What                                                                                                                                           | Status      |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
+| 0. Verify         | A spike confirms QM's skill-pack, MCP and `qm init` integration points work                                                                    | Done        |
+| 1. The spine      | Container dev environment; item schema and parser; linter and `cairn lint`; `cairn init` with optional import of existing ADRs and agent files | Done        |
+| 2. The front door | `source-changed` check; PR-close drafting skill; PR template and CI check; confirmation by a second person's review                            | Done        |
+| 3. Release        | Read-only MCP server; smoke eval; docs and governance; version 0.1.0                                                                           | In progress |
 
 **Later**, each only once someone uses the step before it: use ledger and trust page, owner routing from CODEOWNERS, staleness reports, an "agreed against built" check, a plug-in protocol and registry (after a security design), QM patches, upstream proposals (not before six months).
 
@@ -71,7 +71,7 @@ Studies that shaped it: automatic rationale identification across commit message
 - Prompt injection through issue text is the main security risk; drafting reads with read-only commands and writes only proposed items, by instruction to the agent; text is treated as data, and the linter rejects instruction-like text. The linter is a tripwire, not a barrier.
 - Plug-in trust will be advisory in early versions, with no sandbox.
 - A long-lived fork of fast-moving software drifts; we keep patches small and listed.
-- The first evaluation will be a smoke test only. Its labels will come from a single AI-agent pass with no check by a person. Public claims about effectiveness wait for a person to label the cases and a real team trial.
+- The first evaluation is a smoke test only. Its labels are a single AI-agent pass and no person has checked them. Public claims about effectiveness wait for a person to label the cases and a real team trial.
 
 ## Sources
 
