@@ -1,4 +1,5 @@
 FROM node:24.24.0
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends jq && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /app/packages/cairn/node_modules && chown -R node:node /app
 USER node

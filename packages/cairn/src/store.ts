@@ -3,7 +3,7 @@ import { join, relative } from "node:path";
 import { ItemError, MAX_ITEM_BYTES, parseItem, type Item } from "./item.ts";
 import type { Finding } from "./findings.ts";
 
-const isItemFile = (rel: string): boolean => rel.endsWith(".md") && rel !== "index.md";
+export const isItemFile = (rel: string): boolean => rel.endsWith(".md") && rel !== "index.md";
 
 async function markdownFiles(dir: string, root: string, errors: Finding[]): Promise<string[]> {
   let entries;

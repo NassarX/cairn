@@ -3,6 +3,7 @@ import type { Finding } from "./findings.ts";
 import type { Item } from "./item.ts";
 import { parseFileUri } from "./source-uri.ts";
 import { loadStore } from "./store.ts";
+import { CONTROLS, stripControls } from "./text.ts";
 
 export type { Finding };
 type Rule = (item: Item, file: string) => Finding[];
@@ -28,9 +29,6 @@ const BARE_EMAIL = /(^|[^\w.+/@-])[\w.+-]{1,64}@[A-Za-z0-9-]{1,63}(\.[A-Za-z0-9-
 
 const kindText = (item: Item): string[] => (typeof item.kind === "string" ? [item.kind] : []);
 
-const CONTROLS_ALL =
-  /[\u0000-\u001f\u007f-\u009f\u061c\u200b-\u200f\u2028\u2029\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/;
-const CONTROLS_STRIP = new RegExp(CONTROLS_ALL.source, "g");
 const MAX_DEPTH = 8;
 const MAX_LEAVES = 500;
 const MAX_PATH = 80;
@@ -38,7 +36,7 @@ const MAX_PATH = 80;
 type Leaf = { path: string; text: string; lenient: boolean; key?: boolean; mail?: boolean };
 type Leaves = { leaves: Leaf[]; capped: boolean };
 
-const cleanPath = (p: string): string => p.replace(CONTROLS_STRIP, "?").slice(0, MAX_PATH);
+const cleanPath = (p: string): string => stripControls(p).slice(0, MAX_PATH);
 const segment = (k: string): string => (SECRET_PATTERNS.some((r) => r.test(k)) ? "<secret-key>" : k);
 
 const memo = new WeakMap<Item, Leaves>();
@@ -177,10 +175,10 @@ const CONTROLS_BODY =
 
 const controls: Rule = (item, file) =>
   allTexts(item)
-    .filter((t) => typeof t.text === "string" && (t.body ? CONTROLS_BODY : CONTROLS_ALL).test(t.text))
+    .filter((t) => typeof t.text === "string" && (t.body ? CONTROLS_BODY : CONTROLS).test(t.text))
     .map((t) => error(file, "controls", `${t.path} contains a control, bidi or zero-width character`));
 
-const SECRET_PATTERNS: RegExp[] = [
+export const SECRET_PATTERNS: RegExp[] = [
   /(?<![A-Za-z0-9])AKIA[0-9A-Z]{16}/,
   /(?<![A-Za-z0-9])ASIA[0-9A-Z]{16}/,
   /(?<![A-Za-z0-9])gh[pousr]_[A-Za-z0-9]{36,}/,
@@ -193,8 +191,8 @@ const SECRET_PATTERNS: RegExp[] = [
 
 const SECRETS_GLOBAL = SECRET_PATTERNS.map((r) => new RegExp(r.source, "g"));
 
-const displayText = (text: string): string =>
-  SECRETS_GLOBAL.reduce((t, r) => t.replace(r, "<secret>"), text.replace(CONTROLS_STRIP, "?"));
+export const displayText = (text: string): string =>
+  SECRETS_GLOBAL.reduce((t, r) => t.replace(r, "<secret>"), stripControls(text));
 
 export const formatFinding = (f: Finding): string =>
   `${displayText(f.file)}: ${f.severity} ${f.rule}: ${displayText(f.message)}\n`;
@@ -330,22 +328,21 @@ function duplicateIds(items: { file: string; item: Item }[]): Finding[] {
   const byId = new Map<string, string[]>();
   for (const { file, item } of items) {
     const key = item.id.toLowerCase();
-    byId.set(key, [...(byId.get(key) ?? []), file]);
+    const files = byId.get(key);
+    if (files === undefined) byId.set(key, [file]);
+    else files.push(file);
   }
-  return [...byId.entries()].flatMap(([id, files]) =>
-    files.length < 2
-      ? []
-      : files.map((file) =>
-          error(
-            file,
-            "duplicate-id",
-            `id ${id} is also used by ${files
-              .filter((f) => f !== file)
-              .map(displayText)
-              .join(", ")}`,
-          ),
-        ),
-  );
+  const out: Finding[] = [];
+  for (const [id, files] of byId) {
+    if (files.length < 2) continue;
+    const rest = files.length - 2;
+    const more = rest === 0 ? "" : ` and ${rest} other file${rest === 1 ? "" : "s"}`;
+    for (const [i, file] of files.entries()) {
+      const other = displayText(files[i === 0 ? 1 : 0] as string);
+      out.push(error(file, "duplicate-id", `id ${id} is also used by ${other}${more}`));
+    }
+  }
+  return out;
 }
 
 async function emptyStore(dir: string): Promise<Finding> {
@@ -357,8 +354,20 @@ async function emptyStore(dir: string): Promise<Finding> {
   return { file: ".", rule: "empty-store", severity: "warn", message: `${message}: ${dir}` };
 }
 
+export function lintLoaded(
+  loaded: { items: { file: string; item: Item }[]; errors: Finding[] },
+  only?: Set<string>,
+): Finding[] {
+  const keep = (file: string): boolean => only === undefined || only.has(file);
+  return [
+    ...loaded.errors.filter((f) => keep(f.file)),
+    ...loaded.items.flatMap(({ file, item }) => (keep(file) ? lintItem(item, file) : [])),
+    ...duplicateIds(loaded.items).filter((f) => keep(f.file)),
+  ];
+}
+
 export async function lintStore(dir: string): Promise<Finding[]> {
-  const { items, errors } = await loadStore(dir);
-  if (items.length === 0 && errors.length === 0) return [await emptyStore(dir)];
-  return [...errors, ...items.flatMap(({ file, item }) => lintItem(item, file)), ...duplicateIds(items)];
+  const loaded = await loadStore(dir);
+  if (loaded.items.length === 0 && loaded.errors.length === 0) return [await emptyStore(dir)];
+  return lintLoaded(loaded);
 }

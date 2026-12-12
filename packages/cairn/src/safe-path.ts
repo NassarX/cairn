@@ -2,7 +2,15 @@ import { lstat, realpath, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { findRepoRoot } from "./repo-root.ts";
 
-const SYMLINK_REFUSAL = "symlink; not followed";
+export const SYMLINK_REFUSAL = "symlink; not followed";
+
+const UNSAFE_CHARS = /[\x00-\x1f\x7f\\]/;
+
+export const isSafeRelPath = (p: string): boolean =>
+  p !== "" &&
+  !p.startsWith("/") &&
+  !UNSAFE_CHARS.test(p) &&
+  !p.split("/").some((x) => x === "" || x === "." || x === "..");
 
 export class UnsafePathError extends Error {
   constructor(message: string) {
@@ -11,7 +19,7 @@ export class UnsafePathError extends Error {
   }
 }
 
-async function assertSafeWritePath(repoDir: string, relPath: string): Promise<void> {
+export async function assertSafeWritePath(repoDir: string, relPath: string): Promise<void> {
   const root = resolve(repoDir);
   if (!resolve(root, relPath).startsWith(root + sep)) throw new UnsafePathError("path escapes the repository");
   let cur = root;

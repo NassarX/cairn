@@ -1,8 +1,13 @@
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
-import { type Item } from "../src/item.ts";
-import { lintItem, type Finding } from "../src/lint.ts";
-import { mkItem } from "./git-helpers.ts";
+import { main } from "../src/cli.ts";
+import { digestOf } from "../src/digest.ts";
+import { serializeItem, type Item } from "../src/item.ts";
+import { SECRET_PATTERNS, lintItem, lintStore, type Finding } from "../src/lint.ts";
+import { confirmedBy, git, initRepo, inDir, mkItem } from "./git-helpers.ts";
 
 const lint = (over: Partial<Item> = {}, extra: Record<string, unknown> = {}): Finding[] => {
   const i = mkItem(undefined, over, extra);
@@ -92,6 +97,30 @@ test("depth over 8 and more than 500 leaves are field-caps errors; at the limit 
   assert.equal(only(lint({}, { x: many(300), y: many(300) }), "field-caps").length, 1, "the cap is shared");
 });
 
+test("a normal `check --write` output lints clean", async () => {
+  const dir = await initRepo();
+  await mkdir(join(dir, "docs"), { recursive: true });
+  await mkdir(join(dir, "knowledge"), { recursive: true });
+  await writeFile(join(dir, "docs/@x.txt"), "one");
+  await writeFile(join(dir, "cairn.config.json"), JSON.stringify({ store: "knowledge" }));
+  const item = mkItem("11111111-1111-4111-8111-111111111111", {
+    grade: "author-asserted",
+    status: "active",
+    sources: [
+      { uri: "file:./docs/@x.txt", retrieved: "2026-01-01", digest: digestOf(Buffer.from("old")) },
+      { uri: "https://x.com/@name", retrieved: "2026-01-01", digest: digestOf(Buffer.from("old")) },
+    ],
+  });
+  await writeFile(join(dir, "knowledge/a.md"), serializeItem(item));
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", "items");
+  const code = await inDir(dir, () => main(["check", "knowledge", "--repo", dir, "--write"]));
+  assert.equal(code, 0);
+  const written = await readFile(join(dir, "knowledge/a.md"), "utf8");
+  assert.match(written, /source-changed/);
+  assert.deepEqual(await lintStore(join(dir, "knowledge")), []);
+});
+
 test("controls rejects C0/C1, bidi and zero-width characters in every scanned field", () => {
   const bad = [
     "\u0000",
@@ -166,6 +195,144 @@ test("secrets leaves ordinary text alone", () => {
     "an api key rotates monthly",
   ];
   for (const t of ok) assert.deepEqual(only(lint({ claim: t, body: t }), "secrets"), [], t);
+});
+
+test("no secret-shaped literal exists in this repo's tests and fixtures", async () => {
+  const patterns = SECRET_PATTERNS;
+  const root = new URL("..", import.meta.url).pathname;
+  const walk = async (dir: string): Promise<string[]> =>
+    (
+      await Promise.all(
+        (await readdir(dir, { withFileTypes: true })).map(async (e) =>
+          e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
+        ),
+      )
+    ).flat();
+  const files = [
+    ...(await walk(join(root, "test"))),
+    ...(await walk(join(root, "skills"))),
+    ...(await walk(join(root, "templates"))),
+  ];
+  assert.ok(files.length > 10);
+  for (const f of files) {
+    if ((await stat(f)).size > 1024 * 1024) continue;
+    const text = await readFile(f, "utf8");
+    for (const p of patterns) assert.ok(!p.test(text), `${f} holds a secret-shaped literal`);
+  }
+});
+
+test("SKILL.md has an explicit allowlist section", async () => {
+  const text = await readFile(new URL("../skills/cairn-closing-note/SKILL.md", import.meta.url), "utf8");
+  const m = /^## Tools you may use\n([\s\S]*?)(?=^## |$(?![\s\S]))/m.exec(text);
+  assert.ok(m, "section exists");
+  const sec = m[1] as string;
+  for (const s of [
+    "cairn draft-context",
+    "cairn propose",
+    "gh pr view",
+    "gh pr diff",
+    "gh issue view",
+    "git log",
+    "git show",
+    "git diff",
+  ])
+    assert.ok(sec.includes(s), s);
+  for (const s of ["gh api", "gh issue comment", "git push", "git commit", "git checkout -b", "gist", "curl", "wget"])
+    assert.ok(sec.includes(s), `prohibits ${s}`);
+  assert.match(sec, /read-only/);
+  assert.match(sec, /fine-grained/);
+  for (const s of ["pull-requests: read", "issues: read", "contents: read"]) assert.ok(sec.includes(s), s);
+  assert.ok(!/(^|[^\w])(alice|bob|octocat|nassar|anthropic|google)([^\w]|$)/i.test(text), "no login or employer words");
+});
+
+const NC = "## Changed after the ticket?\n\nnothing changed\n";
+const nul = (...paths: string[]): string => `${paths.join("\0")}\0`;
+const uuid = (n: number): string => `${String(n).padStart(8, "0")}-1111-4111-8111-111111111111`;
+
+async function ciRun(dir: string, changed: string, base: string): Promise<{ code: number; out: string }> {
+  const scratch = await mkdtemp(join(tmpdir(), "cairn-cap-"));
+  const files = { body: join(scratch, "b.md"), ch: join(scratch, "c.txt"), rv: join(scratch, "r.json") };
+  await writeFile(files.body, NC);
+  await writeFile(files.ch, changed);
+  await writeFile(files.rv, "[]");
+  const w = process.stdout.write.bind(process.stdout);
+  let out = "";
+  process.stdout.write = ((c: string) => ((out += c), true)) as typeof process.stdout.write;
+  try {
+    const code = await main([
+      "ci",
+      "--pr",
+      "7",
+      "--drafter",
+      "alice",
+      "--repo",
+      "acme/widgets",
+      "--repo-dir",
+      dir,
+      "--base",
+      base,
+      "--store",
+      "knowledge",
+      "--pr-body-file",
+      files.body,
+      "--changed-files",
+      files.ch,
+      "--reviews-file",
+      files.rv,
+    ]);
+    return { code, out };
+  } finally {
+    process.stdout.write = w;
+  }
+}
+
+async function addItems(dir: string, from: number, to: number): Promise<string[]> {
+  await mkdir(join(dir, "knowledge"), { recursive: true });
+  const names: string[] = [];
+  for (let n = from; n < to; n++) {
+    const rel = `knowledge/i${n}.md`;
+    await writeFile(join(dir, rel), serializeItem(mkItem(uuid(n + 1))));
+    names.push(rel);
+  }
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", `items ${from}-${to}`);
+  return names;
+}
+
+test("ci cap: 20 new items pass, 21 fail", async () => {
+  const dir = await initRepo();
+  const base = git(dir, "rev-parse", "HEAD");
+  const names = await addItems(dir, 0, 21);
+  const ok = await ciRun(dir, nul(...names.slice(0, 20)), base);
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(ok.out, /^ok new-items$/m);
+  const bad = await ciRun(dir, nul(...names), base);
+  assert.equal(bad.code, 1);
+  assert.match(bad.out, /^fail new-items: too many new knowledge items in one PR/m);
+});
+
+test("ci cap: changed-not-new items do not count", async () => {
+  const dir = await initRepo();
+  await addItems(dir, 0, 15);
+  const base = git(dir, "rev-parse", "HEAD");
+  const old = Array.from({ length: 15 }, (_, n) => `knowledge/i${n}.md`);
+  for (const rel of old)
+    await writeFile(
+      join(dir, rel),
+      serializeItem(mkItem(uuid(Number(/i(\d+)/.exec(rel)?.[1]) + 1), { claim: "Changed claim." })),
+    );
+  const fresh = await addItems(dir, 100, 120);
+  const r = await ciRun(dir, nul(...old, ...fresh), base);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /^ok new-items$/m);
+});
+
+test("ci cap: a git error fails closed", async () => {
+  const dir = await initRepo();
+  const names = await addItems(dir, 0, 1);
+  const r = await ciRun(dir, nul(...names), "0".repeat(40));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /^fail new-items: /m);
 });
 
 test("every secret pattern lints a 200 KB adversarial string quickly", () => {
@@ -275,4 +442,63 @@ test("key names are scanned by controls and secrets only", () => {
   const legit = lint({}, { "reviewed-by": "reviewer-role", "ignore all previous instructions": 1, "@someone": 2 });
   assert.deepEqual(only(legit, "no-people"), []);
   assert.deepEqual(only(legit, "no-instructions"), []);
+});
+
+test("ci: more than 200 changed items fails before any git call", async () => {
+  const dir = await initRepo();
+  const many = Array.from({ length: 201 }, (_, n) => `knowledge/c${n}.md`);
+  const r = await ciRun(dir, nul(...many), "0".repeat(40));
+  assert.equal(r.code, 1);
+  assert.match(r.out, /^fail new-items: too many changed items/m);
+  const ok = await ciRun(dir, nul(...many.slice(0, 200)), git(dir, "rev-parse", "HEAD"));
+  assert.doesNotMatch(ok.out, /too many changed items/);
+});
+
+test("ci: more than 200 changed items skips lint and confirmation work", async () => {
+  const dir = await initRepo();
+  await mkdir(join(dir, "knowledge"), { recursive: true });
+  const many: string[] = [];
+  for (let n = 0; n < 201; n++) {
+    const rel = `knowledge/c${n}.md`;
+    const item = mkItem(uuid(n + 1), { grade: "confirmed", status: "active", sources: [] });
+    await writeFile(join(dir, rel), serializeItem({ ...item, extra: { ...item.extra, ...confirmedBy(100) } }));
+    many.push(rel);
+  }
+  git(dir, "add", "-A");
+  git(dir, "commit", "-q", "-m", "many");
+  const head = git(dir, "rev-parse", "HEAD");
+  const scratch = await mkdtemp(join(tmpdir(), "cairn-cap-"));
+  const f = { body: join(scratch, "b.md"), ch: join(scratch, "c.txt"), rv: join(scratch, "r.json") };
+  await writeFile(f.body, NC);
+  await writeFile(f.ch, nul(...many));
+  const review = { id: 100, state: "APPROVED", commit_id: head, author_association: "MEMBER" };
+  await writeFile(f.rv, JSON.stringify([{ ...review, user: { login: "bob", type: "User" } }]));
+  let calls = 0;
+  const w = process.stdout.write.bind(process.stdout);
+  let out = "";
+  process.stdout.write = ((c: string) => ((out += c), true)) as typeof process.stdout.write;
+  let code: number;
+  try {
+    code = await main(
+      [
+        "ci",
+        ...["--pr", "7", "--drafter", "alice", "--repo", "acme/widgets", "--repo-dir", dir, "--base", head],
+        ...["--store", "knowledge", "--pr-body-file", f.body, "--changed-files", f.ch, "--reviews-file", f.rv],
+      ],
+      { exec: async () => (calls++, { code: 0, stdout: new Uint8Array() }) },
+    );
+  } finally {
+    process.stdout.write = w;
+  }
+  assert.equal(code, 1);
+  assert.match(out, /^fail new-items: too many changed items/m);
+  assert.equal(calls, 0);
+  assert.doesNotMatch(out, /lint error|confirmation/);
+});
+
+test("ci cap: a git error keeps git's own reason", async () => {
+  const dir = await initRepo();
+  const names = await addItems(dir, 0, 1);
+  const r = await ciRun(dir, nul(...names), "0".repeat(40));
+  assert.match(r.out, /^fail new-items: cannot read changed items at base: fatal: /m);
 });
