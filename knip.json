@@ -57,6 +57,7 @@
       "entry": ["bin/qm.ts", "src/contract.ts"]
     },
     "plugins/*": {},
+    "packages/cairn": {},
     "plugins/portal": {
       "ignoreDependencies": ["nodemailer"]
     },
