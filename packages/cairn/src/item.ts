@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { CST, Lexer, parse, stringify } from "yaml";
 
-type Grade = "confirmed" | "author-asserted" | "inferred" | "unknown";
+export type Grade = "confirmed" | "author-asserted" | "inferred" | "unknown";
 
 export type Item = {
   schema: 1;

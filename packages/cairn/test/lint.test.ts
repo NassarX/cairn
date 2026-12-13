@@ -454,3 +454,22 @@ test("YAML parser warnings are not printed, so a secret in the source line never
   assert.ok(!r.stderr.includes(KEY) && !r.stdout.includes(KEY), r.stderr);
   assert.equal(r.stderr, "");
 });
+
+test("duplicate-id: each message stays short however many files share an id", async () => {
+  const dir = tmp();
+  const text = serializeItem(base);
+  for (let i = 0; i < 1500; i++) writeFileSync(join(dir, `f${String(i).padStart(4, "0")}.md`), text);
+  const f = only(await lintStore(dir), "duplicate-id");
+  assert.equal(f.length, 1500);
+  assert.ok(f.every((x) => x.message.length < 200));
+  assert.match(f[0]!.message, /is also used by f0001\.md and 1498 other files$/);
+  assert.match(f[1]!.message, /is also used by f0000\.md and 1498 other files$/);
+});
+
+test("duplicate-id: three files name one other file and count the rest", async () => {
+  const dir = tmp();
+  const text = serializeItem(base);
+  for (const n of ["a", "b", "c"]) writeFileSync(join(dir, `${n}.md`), text);
+  const f = only(await lintStore(dir), "duplicate-id");
+  assert.match(f.find((x) => x.file === "c.md")!.message, /is also used by a\.md and 1 other file$/);
+});

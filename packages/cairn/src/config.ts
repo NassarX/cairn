@@ -1,14 +1,18 @@
 import { lstat, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { UnsafePathError, assertSafeReadPath, assertStoreIsDirectory, STORE_REFUSAL } from "./safe-path.ts";
+import {
+  UnsafePathError,
+  assertSafeReadPath,
+  assertStoreIsDirectory,
+  isSafeRelPath,
+  STORE_REFUSAL,
+} from "./safe-path.ts";
 
-const UNSAFE_PATH = /[\x00-\x1f\x7f\\]/;
-
-function cleanStore(store: string): string | null {
+export function cleanStore(store: string): string | null {
   const segs = store.split("/");
   while (segs.length > 1 && segs.at(-1) === "") segs.pop();
-  const bad = store.startsWith("/") || UNSAFE_PATH.test(store) || segs.some((x) => x === "" || x === "." || x === "..");
-  return bad ? null : segs.join("/");
+  const clean = segs.join("/");
+  return isSafeRelPath(clean) ? clean : null;
 }
 
 export async function resolveStore(repoDir: string): Promise<string> {
@@ -23,7 +27,7 @@ export async function resolveStore(repoDir: string): Promise<string> {
   return join(repoDir, store);
 }
 
-async function configuredStore(repoDir: string): Promise<string> {
+export async function configuredStore(repoDir: string): Promise<string> {
   let text: string;
   const path = join(repoDir, "cairn.config.json");
   try {

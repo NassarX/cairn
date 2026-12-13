@@ -5,10 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { resolveStore } from "../src/config.ts";
+import { digestOf } from "../src/digest.ts";
 import type { Finding } from "../src/findings.ts";
 import type { Item } from "../src/item.ts";
 import { lintItem } from "../src/lint.ts";
-import { parseFileUri } from "../src/source-uri.ts";
+import { parseFileUri, resolveRepoPath } from "../src/source-uri.ts";
 
 const CLI = join(import.meta.dirname, "../src/cli.ts");
 const tmp = (): string => mkdtempSync(join(tmpdir(), "cairn-hard-"));
@@ -42,12 +43,23 @@ test("parseFileUri accepts file:./<posix path> and rejects everything else", () 
   }
 });
 
+test("resolveRepoPath resolves inside the repo and throws otherwise", () => {
+  assert.equal(resolveRepoPath("/repo", "file:./a/b.md"), "/repo/a/b.md");
+  assert.throws(() => resolveRepoPath("/repo", "file:./../x"));
+  assert.throws(() => resolveRepoPath("/repo", "file:///etc/passwd"));
+});
+
 test("lint rule source-uri flags malformed file: URIs only", () => {
   assert.deepEqual(rules(withUri("file:./docs/adr/0001-x.md")), []);
   assert.deepEqual(rules(withUri("github://example-org/example-repo/pull/1")), []);
   for (const bad of ["file:./../../etc/passwd", "file:///etc/passwd", "file:./a\\b", "file:./"]) {
     assert.deepEqual(rules(withUri(bad)), ["source-uri"], bad);
   }
+});
+
+test("digestOf hashes raw bytes", () => {
+  assert.equal(digestOf(new Uint8Array()), "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
+  assert.notEqual(digestOf(Buffer.from("a\r\nb")), digestOf(Buffer.from("a\nb")));
 });
 
 test("resolveStore: default, configured, and rejected values", async () => {
