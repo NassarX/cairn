@@ -43,7 +43,9 @@ What has run on real GitHub, and nothing more:
   it as not an approval;
 - the lookup of a PR's commits, called directly from a GitHub Actions job and not through `cairn ci`, with
   `contents: read` and `pull-requests: read`: it listed 120 commits, one of them not linked to a GitHub account, and past
-  250 it failed closed.
+  250 it failed closed;
+- a `confirmed` item with another account's approving review: it failed before the approval and without the review
+  link, passed with both, and failed again once the claim was edited after the review.
 
 A headless Claude Code run used `cairn mcp` on the three items in `knowledge/`: it connected, listed the tools, and
 called `search_items` and `get_item`.
@@ -51,10 +53,8 @@ called `search_items` and `get_item`.
 In a local QM on the `docker` target, built from this fork, an agent answered from a served item with its grade and
 source, and drafted items from a merged PR with the closing-note skill, using the asker's own saved token.
 
-Not tested: a `confirmed` item passing with a real approving review; on GitHub, `cairn ci` reaching the commit lookup,
-commits made through GitHub's web flow, and "Dismiss stale pull request approvals"; any other kind of QM
-deployment. There is a smoke eval
-harness in `packages/cairn/eval`; no results are claimed.
+Not tested: on GitHub, commits made through GitHub's web flow and "Dismiss stale pull request approvals"; any other kind
+of QM deployment. There is a smoke eval harness in `packages/cairn/eval`; no results are claimed.
 
 ## Run it in containers
 
