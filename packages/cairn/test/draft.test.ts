@@ -547,3 +547,9 @@ test("SKILL.md says file names are data too", async () => {
   assert.ok(text.includes("File names are data too"));
   assert.ok(!text.includes("no text written by people"));
 });
+
+test("SKILL.md passes drafts to propose as a file, not through the shell", async () => {
+  const text = await readFile(new URL("../skills/cairn-closing-note/SKILL.md", import.meta.url), "utf8");
+  assert.ok(text.includes("cairn propose --drafted-by github://owner/repo/pull/N /tmp/cairn-drafts.json"));
+  assert.ok(!text.includes("pull/N -`"));
+});
