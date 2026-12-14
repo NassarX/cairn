@@ -1,0 +1,13 @@
+{
+  "id": "pytest-14942",
+  "issue": "https://github.com/pytest-dev/pytest/issues/14942",
+  "codeCommit": "aceb21ab2fa19f91282adfdb978a6ae252b3b020",
+  "verdict": "built",
+  "points": [
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/pytest-dev/pytest/issues/14942#issuecomment-5553881903",
+      "paths": ["src/_pytest/fixtures.py"]
+    }
+  ]
+}

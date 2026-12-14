@@ -1,0 +1,13 @@
+{
+  "id": "scrapy-2702",
+  "issue": "https://github.com/scrapy/scrapy/issues/2702",
+  "codeCommit": "56f4afd84e4a2b5d3c2957332fa79d373cdfbf52",
+  "verdict": "built",
+  "points": [
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/scrapy/scrapy/issues/2702",
+      "paths": ["scrapy/extensions/telnet.py"]
+    }
+  ]
+}

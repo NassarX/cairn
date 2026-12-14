@@ -1,0 +1,33 @@
+{
+  "id": "scrapy-5291",
+  "issue": "https://github.com/scrapy/scrapy/issues/5291",
+  "codeCommit": "94dff69468a9e734e10e0feea2674ae1ebf46bf7",
+  "verdict": "not built",
+  "points": [
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/scrapy/scrapy/issues/5291",
+      "paths": [".github/workflows/tests-vcs-deps.yml"]
+    },
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/scrapy/scrapy/issues/5291",
+      "paths": ["tox.ini"]
+    },
+    {
+      "inCode": "no",
+      "comment": "https://github.com/scrapy/scrapy/issues/5291",
+      "paths": [".github/workflows/tests-vcs-deps.yml"]
+    },
+    {
+      "inCode": "no",
+      "comment": "https://github.com/scrapy/scrapy/issues/5291",
+      "paths": [".github/workflows/tests-vcs-deps.yml"]
+    },
+    {
+      "inCode": "yes",
+      "comment": "https://github.com/scrapy/scrapy/issues/5291",
+      "paths": [".github/workflows/tests-vcs-deps.yml"]
+    }
+  ]
+}
