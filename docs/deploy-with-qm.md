@@ -3,14 +3,14 @@
 Three pieces, in this order: the CI check, the closing-note skill, the MCP server. The first works without QM. Then [run it
 inside QM](#5-run-cairn-inside-qm).
 
-| Piece                              | Status in 0.1                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------------ |
-| CLI, `lint`, `check`, `ci`         | run locally in containers; tested                                                    |
-| CI check on GitHub                 | passing and failing paths tried; **approval path not tested on real GitHub** (below) |
-| Skill in a QM deployment directory | an agent drafted with it in a local QM (step 5)                                      |
-| Skill as a QM skill pack           | imported into a local QM from a small repo; **no agent has used it in QM**           |
-| MCP server for a coding agent      | one headless Claude Code run over stdio (below)                                      |
-| MCP server attached to QM          | an agent in a local QM answered from an item (step 5)                                |
+| Piece                              | Status in 0.1                                                              |
+| ---------------------------------- | -------------------------------------------------------------------------- |
+| CLI, `lint`, `check`, `ci`         | run locally in containers; tested                                          |
+| CI check on GitHub                 | passing and failing paths tried, the approval path included (below)        |
+| Skill in a QM deployment directory | an agent drafted with it in a local QM (step 5)                            |
+| Skill as a QM skill pack           | imported into a local QM from a small repo; **no agent has used it in QM** |
+| MCP server for a coding agent      | one headless Claude Code run over stdio (below)                            |
+| MCP server attached to QM          | an agent in a local QM answered from an item (step 5)                      |
 
 What has run on real GitHub, and nothing more:
 
@@ -21,14 +21,15 @@ What has run on real GitHub, and nothing more:
   it as not an approval;
 - the lookup of a PR's commits, called directly from a GitHub Actions job and not through `cairn ci`, with
   `contents: read` and `pull-requests: read`: it listed 120 commits, one of them not linked to a GitHub account, and past
-  250 it failed closed.
+  250 it failed closed;
+- a `confirmed` item with another account's approving review: it failed before the approval and without the review
+  link, passed with both, and failed again once the claim was edited after the review.
 
 A headless Claude Code run used `cairn mcp` on the three items in `knowledge/`: it connected, listed the tools, and
 called `search_items` and `get_item`.
 
-Not tested: a `confirmed` item passing with a real approving review; on GitHub, `cairn ci` reaching the commit lookup,
-commits made through GitHub's web flow, and "Dismiss stale pull request approvals"; any QM deployment other than the
-local one in step 5.
+Not tested: on GitHub, commits made through GitHub's web flow and "Dismiss stale pull request approvals"; any QM
+deployment other than the local one in step 5.
 
 You need Docker, git and a repository on GitHub. In the commands, `<cairn>` is a clone of this fork and everything else
 runs from the root of **your** repository.
