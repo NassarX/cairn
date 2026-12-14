@@ -2,29 +2,32 @@
 
 Three pieces, in this order: the CI check, the closing-note skill, the MCP server. The first works without QM.
 
-| Piece                              | Status in 0.1                                                                                   |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------- |
-| CLI, `lint`, `check`, `ci`         | run locally in containers; tested                                                               |
-| CI check on GitHub                 | failure paths tried, with an older version; **approval path not tested on real GitHub** (below) |
-| Skill in a QM deployment directory | `qm check` passes with it; **deploy not tested**                                                |
-| Skill as a QM skill pack           | QM's pack reader accepts it from a small repo; **register and import of this skill not tested** |
-| MCP server for a coding agent      | one headless Claude Code run over stdio (below)                                                 |
-| MCP server attached to QM          | **not possible in 0.1**                                                                         |
+| Piece                              | Status in 0.1                                                                        |
+| ---------------------------------- | ------------------------------------------------------------------------------------ |
+| CLI, `lint`, `check`, `ci`         | run locally in containers; tested                                                    |
+| CI check on GitHub                 | passing and failing paths tried; **approval path not tested on real GitHub** (below) |
+| Skill in a QM deployment directory | `qm check` passes with it; **deploy not tested**                                     |
+| Skill as a QM skill pack           | imported into a local QM from a small repo; **no agent has used it in QM**           |
+| MCP server for a coding agent      | one headless Claude Code run over stdio (below)                                      |
+| MCP server attached to QM          | **not possible in 0.1**                                                              |
 
 What has run on real GitHub, and nothing more:
 
-- the CI check template, in a private repository, with a Cairn version older than this one: a PR with a `confirmed`
-  item and no review, a PR without the closing-note block and a PR that changed the store in `cairn.config.json` each
-  failed;
-- the lookup of a PR's commits, on GitHub Actions, for a PR with one commit, with `contents: read` and
-  `pull-requests: read`.
+- the CI check template, in a private repository: a code-only PR and a PR adding an `inferred` item passed; a PR without
+  the closing-note block, one with a `confirmed` item and no review, one with a broken item, one with a secret-shaped
+  claim and one that moved the store in `cairn.config.json` each failed;
+- a `confirmed` item citing a comment review, the 31st on its PR: the check read the second page of reviews and refused
+  it as not an approval;
+- the lookup of a PR's commits, called directly from a GitHub Actions job and not through `cairn ci`, with
+  `contents: read` and `pull-requests: read`: it listed 120 commits, one of them not linked to a GitHub account, and past
+  250 it failed closed.
 
 A headless Claude Code run used `cairn mcp` on the three items in `knowledge/`: it connected, listed the tools, and
 called `search_items` and `get_item`.
 
-Not tested: a `confirmed` item passing with a real approving review; on GitHub, paginated reviews or commits, commits
-not linked to a GitHub account, commits made through GitHub's web flow, and "Dismiss stale pull request approvals";
-any QM deployment, including the skill in a QM instance. QM cannot attach the MCP server in 0.1.
+Not tested: a `confirmed` item passing with a real approving review; on GitHub, `cairn ci` reaching the commit lookup,
+commits made through GitHub's web flow, and "Dismiss stale pull request approvals"; any QM deployment, including an
+agent using the skill in a QM instance. QM cannot attach the MCP server in 0.1.
 
 You need Docker, git and a repository on GitHub. In the commands, `<cairn>` is a clone of this fork and everything else
 runs from the root of **your** repository.
@@ -144,7 +147,8 @@ POST /v1/admin/skill-packs/<id>/import  {"selected":"all"}
 In production the URL must be https and resolve to a public address. For a private repo add `authCredentialSlug`, as
 [skill-registry.md](skill-registry.md) describes. Admin API calls need signed headers;
 [spike-qm-integration.md](spike-qm-integration.md) shows a driver. The spike ran these three calls with a throwaway
-skill. It has not been run with this one.
+skill. The three calls ran with this skill in a local, non-production QM, from a local git repo, and QM
+listed it as published. An https URL has not been tried.
 
 ## 4. Serve the items to an agent over MCP
 
