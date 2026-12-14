@@ -271,8 +271,9 @@ agent that follows the text anyway.
 ### Using the closing-note skill
 
 `packages/cairn/skills/cairn-closing-note/SKILL.md` tells an agent how to draft a closing note when a PR closes: run
-`cairn draft-context`, read the PR and tickets with read-only `gh` commands, then write drafts only through
-`cairn propose`. The skill tells the agent to write only through `cairn propose`, which writes to `<store>/proposed/`.
+`cairn draft-context`, read the PR and tickets with read-only `gh` commands, write the drafts to a file under `/tmp`,
+then pass that file to `cairn propose`, which writes to `<store>/proposed/`. The agent's allowlist must permit that one
+file write: in our test, Claude Code blocked drafts piped in as JSON inside a shell command.
 Nothing enforces this: run the agent with a tool allowlist. Everything lands there as `inferred` or `unknown`, for a
 person to review and confirm later. The skill has an explicit "Tools you may use" allowlist; give the agent only a read-only, fine-grained token (`pull-requests: read`, `issues: read`, `contents: read`). Copy the skill folder into your agent's skills directory to use it. The folder holds instructions only: the agent also
 needs a `cairn` command and `gh` on its `PATH`. See
