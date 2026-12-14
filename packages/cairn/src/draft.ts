@@ -71,7 +71,13 @@ export async function assembleDraftContext(args: { pr: string; exec: Exec }): Pr
     "api files",
   );
   if (!Array.isArray(files)) throw new Error("gh api files did not return a list");
-  const comments = parseJson(await ghText(args.exec, ["api", `repos/${owner}/${repo}/pulls/${n}/comments`]), "api");
+  const commentIds = await ghText(args.exec, [
+    "api",
+    "--paginate",
+    `repos/${owner}/${repo}/pulls/${n}/comments?per_page=100`,
+    "--jq",
+    ".[].id",
+  ]);
 
   const refs = (view as { closingIssuesReferences?: unknown } | null)?.closingIssuesReferences;
   const ticketLinks: string[] = [];
@@ -81,13 +87,10 @@ export async function assembleDraftContext(args: { pr: string; exec: Exec }): Pr
       typeof url === "string" ? /^https:\/\/github\.com\/([^/]+)\/([^/]+)\/issues\/([0-9]{1,10})$/.exec(url) : null;
     if (m && isGithubName(m[1]) && isGithubName(m[2])) ticketLinks.push(`github://${m[1]}/${m[2]}/issues/${m[3]}`);
   }
-  const threadUris: string[] = [];
-  for (const c of Array.isArray(comments) ? comments : []) {
-    const id = (c as { id?: unknown } | null)?.id;
-    if (typeof id === "number" || typeof id === "string") {
-      if (/^[0-9]{1,20}$/.test(String(id))) threadUris.push(`github://${owner}/${repo}/pull/${n}#discussion_r${id}`);
-    }
-  }
+  const threadUris = commentIds
+    .split("\n")
+    .filter((id) => /^[0-9]{1,20}$/.test(id))
+    .map((id) => `github://${owner}/${repo}/pull/${n}#discussion_r${id}`);
   const names = files.filter((name): name is string => typeof name === "string" && name !== "");
   const clean = names.filter((l) => !CONTROLS.test(l));
   const droppedNames = names.length - clean.length;

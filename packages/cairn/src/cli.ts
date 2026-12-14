@@ -18,8 +18,6 @@ import { serveHttp } from "./mcp/http.ts";
 import { serveStdio } from "./mcp/server.ts";
 import { loadStore } from "./store.ts";
 
-export const RUN_CAP = 200;
-
 export const VERSION = "0.1.0";
 
 const USAGE =
@@ -234,13 +232,8 @@ async function check(rest: string[], deps: Deps): Promise<number> {
   const { items, errors } = await loadStore(dir);
   const out = errors.map(formatFinding);
   const counts = { changed: 0, unchanged: 0, unreachable: 0 };
-  let fetched = 0;
   for (const { file, item } of items) {
-    const over = fetched + item.sources.length > RUN_CAP;
-    if (!over) fetched += item.sources.length;
-    const result = over
-      ? { verdict: "unreachable" as const, evidence: "run cap" }
-      : await runSourceChanged(item, sources);
+    const result = await runSourceChanged(item, sources);
     counts[result.verdict]++;
     out.push(`${displayText(file)}: ${result.verdict} ${displayText(result.evidence)}\n`);
     if (write && result.verdict === "changed") {

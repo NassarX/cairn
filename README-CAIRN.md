@@ -7,7 +7,7 @@ A team writes down what it knows as small Markdown files in git, one claim per f
 behind it. CI asks for a note when a PR changes things. Another account's approving review can confirm a claim. An agent can
 search the claims, read-only.
 
-Version 0.1.0 is pre-release. Start here:
+Version 0.1.0 is an early release. Start here:
 
 - [What 0.1 does and does not do](#what-01-does-and-does-not-do)
 - [docs/deploy-with-qm.md](docs/deploy-with-qm.md): the CI check, the skill and the MCP server, step by step
@@ -297,7 +297,7 @@ needs a `cairn` command and `gh` on its `PATH`. See
 - A machine user with a personal access token can approve too.
 - A collaborator can push commits to someone else's PR under another person's email and then approve it: commit
   identity is self-declared, and the check does not see who pushed.
-- `COLLABORATOR` is GitHub's association, not proof of write access.
+- `MEMBER` and `COLLABORATOR` are GitHub's associations, not proof of write access.
 - Nothing re-verifies items already on main, and direct pushes skip CI.
 - `author-asserted` carries no verification.
 - A successful prompt injection can still yield misleading but lint-clean `inferred` items.
@@ -321,8 +321,7 @@ Other source URI schemes, checked by `cairn check` (digests are `sha256:` over t
 - `github://owner/repo/issues/N` (or `/pull/N`): read with `gh api`; the 15 second timeout applies.
 
 `file:` sources never follow symlinks, refuse any path with a `.git` segment, and read only files git tracks (regular
-files up to 2 MiB). An item may have at most 20 sources, and one `check` run makes at most 200 source fetches; items
-past that are reported unreachable with "run cap". `check` takes the repo root from the current directory (its nearest
+files up to 2 MiB). An item may have at most 20 sources. `check` takes the repo root from the current directory (its nearest
 ancestor holding `cairn.config.json` or `.git`, else the directory itself), never from the store; `--repo` overrides it.
 
 When Cairn rewrites an item (`check --write`), it keeps the item's keys, unknown ones included, but not their spelling.

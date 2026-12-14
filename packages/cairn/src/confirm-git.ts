@@ -67,7 +67,8 @@ export async function verifyConfirmedContent(args: {
   if (typeof inBase === "string" || (inBase.code !== 0 && inBase.code !== 1)) return unchecked(inBase);
   if (inBase.code === 0) return fail("review is not on this pull request");
   const shown = await git(["show", `${reviewCommit}:${file}`]);
-  if (typeof shown === "string" || shown.code !== 0) return fail("item file not present at the review commit");
+  if (typeof shown === "string" || shown.code !== 0)
+    return fail(`item file not present at the review commit: ${detail(shown)}`);
   let then: Item;
   try {
     then = parseItem(Buffer.from(shown.stdout).toString("utf8"));
@@ -76,7 +77,7 @@ export async function verifyConfirmedContent(args: {
   }
   if (masked(then) !== masked(item)) return fail("item changed after the review");
   const head = await git(["show", `HEAD:${file}`]);
-  if (typeof head === "string" || head.code !== 0) return fail("item changed after the review");
+  if (typeof head === "string" || head.code !== 0) return fail(`cannot read item at HEAD: ${detail(head)}`);
   const stripped = withoutConfirmedBy(Buffer.from(head.stdout).toString("latin1"));
   const reviewed = withoutConfirmedBy(Buffer.from(shown.stdout).toString("latin1"));
   if (stripped.found !== 1 || stripped.text !== reviewed.text) return fail("item changed after the review");

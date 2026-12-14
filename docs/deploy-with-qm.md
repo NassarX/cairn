@@ -38,8 +38,6 @@ runs from the root of **your** repository.
 git clone --branch main https://github.com/NassarX/cairn <cairn>
 ```
 
-The repository must contain the Cairn changes.
-
 ## 1. Put Cairn in your repo
 
 The CI workflow runs Cairn from your repository's own base branch, so the code has to live there at `packages/cairn`.
@@ -230,8 +228,7 @@ cp -r <cairn>/packages/cairn/skills/cairn-closing-note sandbox/skills/
 
 ### 5.2 Pick the Cairn version
 
-Both Dockerfiles fetch Cairn from `CAIRN_REPO` at `CAIRN_REF`, which defaults to the tag `v0.1.0`. **That tag does not
-exist yet**, so the default build fails. Until it does, set `ARG CAIRN_REF=` in both Dockerfiles to the full SHA of a
+Both Dockerfiles fetch Cairn from `CAIRN_REPO` at `CAIRN_REF`, which defaults to the tag `v0.1.0`. To run another version, set `ARG CAIRN_REF=` in both Dockerfiles to the full SHA of a
 commit that holds these templates. The repository must be readable without credentials.
 
 ### 5.3 Configure the plugin
@@ -313,7 +310,7 @@ that branch. If there is no knowledge store in the repository, it logs a warning
 An administrator registers it with `PUT /v1/admin/mcp-servers/cairn`
 ([mcp-connectors.md](mcp-connectors.md)). Agents cannot send it, and we found no Admin page for it.
 
-One way, run in a headless browser: sign in to the QM web UI as an administrator, open the browser console on that page and run this.
+One way: sign in to the QM web UI as an administrator, open the browser console on that page and run this.
 It asks for the token in a box, so the token does not go into the console history.
 From the source, a signed-in browser reaches the route at `/api/admin/mcp-servers/cairn` on QM's public address, and a
 write from another origin is refused.

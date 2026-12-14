@@ -1,5 +1,7 @@
 # QM integration spike
 
+This note records a spike from before the HTTP server existed. A live agent call was tried later: see [step 5 of the deploy guide](deploy-with-qm.md#5-run-cairn-inside-qm).
+
 Run on a scratch clone (`<scratch-clone>`, HEAD `021aed7b7`), entirely in containers.
 Nothing was installed on the host. No model API key was used; all secrets were fake local values.
 No product code was written.

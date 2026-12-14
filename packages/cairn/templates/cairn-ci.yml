@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
           cd pr
-          git -c core.quotePath=false diff --name-only -z "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/changed-files.txt"
+          git -c core.quotePath=false diff --name-only --no-renames -z "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/changed-files.txt"
           cd ..
           gh api repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/reviews --paginate --slurp \
             | jq 'add // [] | map({id, state, commit_id, author_association, user: {login: .user.login, type: .user.type}})' \
@@ -65,5 +65,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          STORE=$(jq -r '.store // "knowledge"' tool/cairn.config.json 2>/dev/null || echo knowledge)
+          STORE=knowledge
+          if [ -f tool/cairn.config.json ]; then STORE=$(jq -r '.store // "knowledge"' tool/cairn.config.json); fi
           node tool/packages/cairn/src/cli.ts ci --repo-dir pr --repo "$GITHUB_REPOSITORY" --store "$STORE" --base "$BASE_SHA" --pr "$PR_NUMBER" --drafter "$PR_AUTHOR" --pr-body-file "$RUNNER_TEMP/pr-body.md" --changed-files "$RUNNER_TEMP/changed-files.txt" --reviews-file "$RUNNER_TEMP/reviews.json"

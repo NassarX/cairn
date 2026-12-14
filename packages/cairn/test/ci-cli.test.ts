@@ -488,14 +488,14 @@ test("ci: an unchanged config naming the same store (or none at all) passes the 
   assert.match(r.out, /^ok store$/m);
 });
 
-test("ci: an unreadable or hostile config in the PR checkout fails the store check with a fixed reason", async () => {
+test("ci: an unreadable or hostile config in the PR checkout names the problem without echoing the file", async () => {
   const { writeFile: wf } = await import("node:fs/promises");
   for (const text of ["{not json SECRET", cfg("../up"), cfg("./knowledge"), cfg("knowledge/../x")]) {
     const dir = await initRepo();
     await wf(join(dir, "cairn.config.json"), text);
     const r = await run({ dir, changed: nul("README.md") });
     assert.equal(r.code, 1, text);
-    assert.match(r.out, /^fail store: store differs from base$/m);
+    assert.match(r.out, /^fail store: cairn\.config\.json(:| is) /m);
     assert.doesNotMatch(r.out + r.err, /SECRET/);
   }
 });

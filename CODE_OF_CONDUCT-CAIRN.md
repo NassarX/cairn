@@ -17,8 +17,7 @@ and continuing to push after being asked to stop.
 ## Reporting
 
 Report a problem privately, through the same route as a security report in [SECURITY-CAIRN.md](SECURITY-CAIRN.md). Do not
-put details in a public issue. That route is this repository's **Security → Report a vulnerability** flow; if the button
-is missing, open an issue that asks for a private contact, with no details.
+put details in a public issue. That route is this repository's **Security → Report a vulnerability** flow.
 
 ## What happens next
 

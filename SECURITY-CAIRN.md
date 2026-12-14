@@ -1,16 +1,13 @@
 # Cairn security
 
 This file covers Cairn (`packages/cairn`, its skill, its CI check, its MCP server and its QM templates). For QM itself see
-[SECURITY.md](SECURITY.md). Cairn is pre-release software and has had no outside security audit.
+[SECURITY.md](SECURITY.md). Cairn is early software and has had no outside security audit.
 
 ## Reporting a vulnerability
 
 Report it privately through this repository's **Security → Report a vulnerability** flow. Do not open a public issue or
 pull request with exploit details. Include the revision, your setup, the impact and the smallest reproduction you can
 safely share.
-
-Private reporting is off by default on GitHub and may not be on here. If the button is missing, open an issue that asks
-for a private contact, with no details.
 
 ## The HTTP server
 
@@ -19,6 +16,7 @@ for a private contact, with no details.
 - **Token.** Every request needs `Authorization: Bearer` with the value of `CAIRN_MCP_TOKEN`: 32 characters or more, no
   whitespace. There is one token and no users. Whoever holds it can read every item.
 - **No TLS.** It speaks plain HTTP. Keep it on an internal network, or put HTTPS in front of it. Never publish its port.
+- **Knowledge repository URL.** Use `https`. With an `http` URL the plugin would send `CAIRN_GIT_TOKEN` in clear text.
 - **Connections.** It does not cap open connections. A peer without the token can still open many, which is one more
   reason to keep it internal.
 - **Merged content only, as the QM plugin runs it.** The plugin serves its own clone of the repository's default branch.

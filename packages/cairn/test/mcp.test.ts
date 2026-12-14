@@ -214,6 +214,23 @@ test("limit defaults to 5, caps at 20, and the response is at most 50 KB", async
   assert.equal(item?.["claim"], "huge");
 });
 
+test("an item too large to return does not hide the ones ranked below it", async () => {
+  const sources = Array.from({ length: 20 }, (_, i) => ({
+    uri: `file:./${"a".repeat(2600)}${i}`,
+    retrieved: "2026-01-01",
+  }));
+  const dir = await store({
+    "big.md": active(ID1, { claim: "retry limit retry limit", sources }),
+    "small.md": active(ID2, { claim: "retry limit" }),
+  });
+  const r = await call(await connect(dir), "search_items", { query: "retry limit" });
+  assert.deepEqual(
+    itemsOf(r).map((i) => i["id"]),
+    [ID2],
+  );
+  assert.equal(summaryOf(r)["truncated"], true);
+});
+
 test("invalid input returns an MCP error result, not a crash", async () => {
   const client = await connect(await store({ "a.md": active(ID1) }));
   const bad: [string, Record<string, unknown>][] = [

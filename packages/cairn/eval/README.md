@@ -55,4 +55,4 @@ Note the model, date and setup beside the file. Compare two runs only if they us
 ## Before any public claim
 
 Nothing from this eval may be quoted publicly until a person has labelled the cases and items closed after the
-tested model's training cutoff are added (D27). Five cases is too few for a rate anyway.
+tested model's training cutoff are added. Five cases is too few for a rate anyway.

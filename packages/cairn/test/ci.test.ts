@@ -131,7 +131,9 @@ test("workflow template: event data reaches the shell only through env", async (
   assert.ok(runs.some((r) => r.includes(`printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"`)));
   assert.ok(runs.some((r) => r.includes("gh api repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/reviews --paginate")));
   assert.ok(
-    runs.some((r) => r.includes('git -c core.quotePath=false diff --name-only -z "origin/${BASE_REF}...HEAD"')),
+    runs.some((r) =>
+      r.includes('git -c core.quotePath=false diff --name-only --no-renames -z "origin/${BASE_REF}...HEAD"'),
+    ),
   );
   assert.ok(runs.some((r) => r.includes("node tool/packages/cairn/src/cli.ts ci ")));
   const checkouts = steps.filter((s) => String(s.uses).startsWith("actions/checkout"));
