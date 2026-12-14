@@ -15,6 +15,15 @@ no `Signed-off-by` line with the author's email. Commits already on QM's `main` 
 
 Rebase your branch to bring it up to date; do not merge into it. A merge commit without a sign-off fails the DCO check.
 
+The exception is a maintainer bringing in upstream QM. Do it by merging, on a branch of its own, and sign the merge:
+
+```bash
+git fetch https://github.com/yc-software/qm.git main
+git merge --signoff FETCH_HEAD
+```
+
+Merge that pull request with a merge commit, not squash or rebase, so that upstream's commits stay in the history.
+
 Do not add `Co-Authored-By` trailers for AI tools. QM's CI rejects them, and it runs on this fork too.
 
 ## Working on the code

@@ -35,24 +35,28 @@ It does not:
 
 What has run on real GitHub, and nothing more:
 
-- the CI check template, in a private repository, with a Cairn version older than this one: a PR with a `confirmed`
-  item and no review, a PR without the closing-note block and a PR that changed the store in `cairn.config.json` each
-  failed;
-- the lookup of a PR's commits, on GitHub Actions, for a PR with one commit, with `contents: read` and
-  `pull-requests: read`.
+- the CI check template, in a private repository: a code-only PR and a PR adding an `inferred` item passed; a PR without
+  the closing-note block, one with a `confirmed` item and no review, one with a broken item, one with a secret-shaped
+  claim and one that moved the store in `cairn.config.json` each failed;
+- a `confirmed` item citing a comment review, the 31st on its PR: the check read the second page of reviews and refused
+  it as not an approval;
+- the lookup of a PR's commits, called directly from a GitHub Actions job and not through `cairn ci`, with
+  `contents: read` and `pull-requests: read`: it listed 120 commits, one of them not linked to a GitHub account, and past
+  250 it failed closed.
 
 A headless Claude Code run used `cairn mcp` on the three items in `knowledge/`: it connected, listed the tools, and
 called `search_items` and `get_item`.
 
-Not tested: a `confirmed` item passing with a real approving review; on GitHub, paginated reviews or commits, commits
-not linked to a GitHub account, commits made through GitHub's web flow, and "Dismiss stale pull request approvals";
-any QM deployment, including the skill in a QM instance. QM cannot attach the MCP server in 0.1. There is a smoke eval
+Not tested: a `confirmed` item passing with a real approving review; on GitHub, `cairn ci` reaching the commit lookup,
+commits made through GitHub's web flow, and "Dismiss stale pull request approvals"; any QM deployment, including an
+agent using the skill in a QM instance. QM cannot attach the MCP server in 0.1. There is a smoke eval
 harness in `packages/cairn/eval`; no results are claimed.
 
 ## Run it in containers
 
 Nothing is installed on the host. The image has Node, git and `jq` but no `gh`, so `draft-context` and `github://` sources
-need a machine that has `gh`. Every command runs in the `dev` service (Node 24.24.0, as the non-root `node` user, so permission tests are not skipped), from the repo root:
+need a machine that has `gh`. Every command runs in the `dev` service (Node 24.24.0, as the non-root `node` user, so permission tests are not skipped), from the repo root.
+If you run the tests another way, run them as a non-root user: as root, three permission tests fail.
 
 ```bash
 docker compose run --rm dev sh -c "cd packages/cairn && npm ci"           # first time; node_modules lives in a volume
