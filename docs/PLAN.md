@@ -2,7 +2,7 @@
 
 Cairn is an open-source knowledge layer for teams and their coding agents, built as a fork of [QM](https://github.com/yc-software/qm). A cairn is a stack of stones that marks the trail for whoever walks it next. When work finishes, Cairn leaves sourced, graded claims behind so the next person or agent does not start from zero.
 
-Status: pre-release. Last updated 2026-12-13. Nothing here is a promise; phases are marked done or built, and later work is listed below them.
+Status: pre-release. Last updated 2026-12-14. Nothing here is a promise; phases are marked done or built, and later work is listed below them.
 
 ## The problem
 
@@ -59,7 +59,7 @@ Studies that shaped it: automatic rationale identification across commit message
 
 ## Non-goals
 
-- No server, database or UI of our own; QM is the runtime and UI when a team uses it.
+- No database or UI, and no service we host; the team runs the read-only MCP server itself. QM is the runtime and UI when a team uses it.
 - No connectors or model calls in the core. Drafting runs on the user's own agent, and CI holds no model keys.
 - No progress dashboards or activity counts.
 - Not a replacement for OpenWiki, Keep the Why, QM or any tracker.

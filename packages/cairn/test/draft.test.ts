@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { parse } from "yaml";
+import { parseToolDescriptor } from "../../../cli/src/tool-descriptor.ts";
 import { main } from "../src/cli.ts";
 import { assembleDraftContext, proposeItems as propose, type DraftItem, type Exec } from "../src/draft.ts";
 import { parseItem } from "../src/item.ts";
@@ -338,7 +339,7 @@ test("SKILL.md front matter parses and the body carries the rules", async () => 
   const fm = parse(m[1] as string) as Record<string, unknown>;
   assert.equal(fm["name"], "cairn-closing-note");
   assert.equal(typeof fm["description"], "string");
-  assert.deepEqual(fm["requiredCapabilities"], ["egress:api.github.com"]);
+  assert.deepEqual(fm["requiredCapabilities"], ["egress:github.com", "egress:api.github.com"]);
   const body = m[2] as string;
   for (const s of ["cairn propose", "cairn draft-context", "inferred", "unknown"]) assert.ok(body.includes(s), s);
   const lines = body.split("\n").filter((l) => l.includes("gh pr edit"));
@@ -552,4 +553,57 @@ test("SKILL.md passes drafts to propose as a file, not through the shell", async
   const text = await readFile(new URL("../skills/cairn-closing-note/SKILL.md", import.meta.url), "utf8");
   assert.ok(text.includes("cairn propose --drafted-by github://owner/repo/pull/N /tmp/cairn-drafts.json"));
   assert.ok(!text.includes("pull/N -`"));
+});
+
+const skillFlat = async (): Promise<string> =>
+  (await readFile(new URL("../skills/cairn-closing-note/SKILL.md", import.meta.url), "utf8")).replace(/\s+/g, " ");
+
+test("SKILL.md says how to get a checkout, work inside it and return the drafts in the reply", async () => {
+  const skill = await skillFlat();
+  const allowlist = skill.slice(skill.indexOf("## Tools you may use"), skill.indexOf("Out of bounds:"));
+  assert.ok(allowlist.includes("`gh repo clone <owner>/<repo> <dir> -- --depth 1`"));
+  const steps = skill.slice(skill.indexOf("## Steps"), skill.indexOf("## Example"));
+  assert.ok(steps.includes("`gh repo clone <owner>/<repo> <dir> -- --depth 1`"));
+  assert.ok(steps.includes("Run every `cairn` command inside it"));
+  assert.ok(steps.includes("paste each drafted file into your reply, whole, in a code block, with its path"));
+  assert.ok(steps.includes("A summary is not enough"));
+  assert.ok(steps.indexOf("gh repo clone") < steps.indexOf("cairn draft-context"));
+  assert.ok(steps.includes("older `git://` revisions and history are not available"));
+});
+
+test("SKILL.md clones into a new directory on every run", async () => {
+  const skill = await skillFlat();
+  const steps = skill.slice(skill.indexOf("## Steps"), skill.indexOf("## Example"));
+  assert.ok(steps.includes("The agent computer keeps `/root` between runs"));
+  assert.ok(steps.includes("into a new directory on every run"));
+  assert.ok(steps.includes("Never reuse a clone from an earlier run"));
+  assert.ok(!skill.includes("when you have no checkout"));
+});
+
+test("SKILL.md uses the requester's own GitHub credential and never asks for a token in chat", async () => {
+  const skill = await skillFlat();
+  assert.ok(skill.includes("the saved GitHub credential of the person who asked"));
+  assert.ok(skill.includes("`execute.credentials`"));
+  assert.ok(skill.includes("Never ask anyone for a token in chat"));
+  assert.ok(skill.includes("Never use another person's credential or a shared one"));
+  assert.ok(skill.includes("tell them to add one on the Keychain page of the web UI"));
+  assert.ok(skill.includes("Never offer or suggest a secret link for it in a shared conversation"));
+});
+
+test("the QM tool descriptor parses with QM's own parser", async () => {
+  const path = "../templates/qm/sandbox/tools/cairn/tool.json";
+  const descriptor = parseToolDescriptor(await readFile(new URL(path, import.meta.url), "utf8"), path);
+  assert.equal(descriptor.id, "cairn");
+  assert.equal(descriptor.install?.binary, "cairn");
+});
+
+test("the agent computer image adds Cairn to QM's sandbox image and changes nothing else about it", async () => {
+  const read = (rel: string): Promise<string> => readFile(new URL(`../templates/qm/${rel}`, import.meta.url), "utf8");
+  const sandbox = await read("sandbox/Dockerfile");
+  const plugin = await read("plugins/cairn/Dockerfile");
+  const source = (text: string): string => text.slice(0, text.indexOf("\n\n"));
+  assert.equal(source(sandbox), source(plugin));
+  assert.deepEqual(sandbox.match(/^FROM .*$/gm), ["FROM scratch AS cairn-source", "FROM qm-sandbox-local:latest"]);
+  assert.doesNotMatch(sandbox, /^\s*(USER|CMD|ENTRYPOINT|WORKDIR|ENV)\b/m);
+  assert.ok(sandbox.includes("COPY --from=cairn-source /packages/cairn /opt/cairn"));
 });
