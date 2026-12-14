@@ -1,0 +1,62 @@
+name: cairn
+
+on:
+  pull_request:
+    paths:
+      - "packages/cairn/**"
+      - "knowledge/**"
+      - "cairn.config.json"
+      - "README-CAIRN.md"
+      - "SECURITY-CAIRN.md"
+      - "docs/PLAN.md"
+      - "docs/deploy-with-qm.md"
+      - ".github/workflows/cicd.yml"
+      - ".github/workflows/cairn.yml"
+      - ".github/workflows/cairn-dco.yml"
+  push:
+    branches: [main]
+    paths:
+      - "packages/cairn/**"
+      - "knowledge/**"
+      - "cairn.config.json"
+      - "README-CAIRN.md"
+      - "SECURITY-CAIRN.md"
+      - "docs/PLAN.md"
+      - "docs/deploy-with-qm.md"
+      - ".github/workflows/cicd.yml"
+      - ".github/workflows/cairn.yml"
+      - ".github/workflows/cairn-dco.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Cairn tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.24.0"
+      - name: Install
+        working-directory: packages/cairn
+        run: npm ci --ignore-scripts
+      - name: Test
+        working-directory: packages/cairn
+        run: npm test
+      - name: Typecheck
+        working-directory: packages/cairn
+        run: npm run typecheck
+      - name: Format check
+        working-directory: packages/cairn
+        run: npm run format
+      - name: Check the knowledge store
+        run: |
+          set -euo pipefail
+          test -d knowledge
+          node packages/cairn/src/cli.ts lint knowledge
+          node packages/cairn/src/cli.ts check knowledge --fail-on-stale

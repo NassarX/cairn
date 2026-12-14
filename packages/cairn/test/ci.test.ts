@@ -161,10 +161,14 @@ test("workflow template: actions are pinned to full commit SHAs, node to an exac
   const uses = steps.map((s) => s.uses).filter((u) => typeof u === "string") as string[];
   assert.equal(uses.length, 3);
   for (const u of uses) assert.match(u, /^actions\/[a-z-]+@[0-9a-f]{40}$/, u);
-  assert.equal(uses.filter((u) => u === "actions/checkout@11d5960a326750d5838078e36cf38b85af677262").length, 2);
-  assert.ok(uses.includes("actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020"));
-  assert.ok(text.includes("actions/checkout@11d5960a326750d5838078e36cf38b85af677262"));
-  assert.ok(text.includes("actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020"));
+  const qm = await readFile(new URL("../../../.github/workflows/cicd.yml", import.meta.url), "utf8");
+  const pin = (action: string): string => {
+    const found = new Set(qm.match(new RegExp(`${action}@[0-9a-f]{40}`, "g")));
+    assert.equal(found.size, 1, action);
+    return [...found][0] as string;
+  };
+  assert.equal(uses.filter((u) => u === pin("actions/checkout")).length, 2);
+  assert.ok(uses.includes(pin("actions/setup-node")));
   assert.ok(!/@v\d/.test(text.replace(/# v\d/g, "")));
   const node = steps.find((s) => String(s.uses).startsWith("actions/setup-node"));
   assert.equal(node.with["node-version"], "24.24.0");
