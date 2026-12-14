@@ -211,8 +211,20 @@ async function readIndex(store: () => Promise<string>): Promise<Index | ToolResu
   try {
     return await buildIndex(await store());
   } catch (e) {
+    process.stderr.write(`cairn mcp: cannot read the store: ${e instanceof Error ? e.message : String(e)}\n`);
     return fail(e instanceof UnsafePathError ? e.message : "cannot read the store");
   }
+}
+
+const reading = new WeakMap<() => Promise<string>, Promise<Index | ToolResult>>();
+
+function sharedIndex(store: () => Promise<string>): Promise<Index | ToolResult> {
+  let read = reading.get(store);
+  if (read === undefined) {
+    read = readIndex(store).finally(() => reading.delete(store));
+    reading.set(store, read);
+  }
+  return read;
 }
 
 export function createServer(store: () => Promise<string>): Server {
@@ -227,7 +239,7 @@ export function createServer(store: () => Promise<string>): Server {
     const allowed = Object.keys(tool.inputSchema.properties);
     if (Object.keys(args).some((k) => !allowed.includes(k)))
       return fail(`unknown argument; allowed: ${allowed.join(", ")}`);
-    const index = await readIndex(store);
+    const index = await sharedIndex(store);
     if ("content" in index) return index;
     try {
       if (tool.name === "search_items") return searchItems(index, args);

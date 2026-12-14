@@ -1,0 +1,6 @@
+{
+  "id": "cairn",
+  "label": "Cairn",
+  "advertise": "cairn: team knowledge as sourced Markdown items in a git repository",
+  "install": { "binary": "cairn" }
+}

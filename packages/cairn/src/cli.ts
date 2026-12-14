@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { readFile, stat, writeFile } from "node:fs/promises";
+import type { AddressInfo } from "node:net";
 import { join, relative, resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { ciCommand } from "./ci-run.ts";
 import { applySourceChanged, runSourceChanged } from "./checks/source-changed.ts";
 import { resolveStore } from "./config.ts";
@@ -12,6 +14,7 @@ import { findRepoRoot } from "./repo-root.ts";
 import { displayText, formatFinding, lintStore } from "./lint.ts";
 import { assertSafeStoreDir, assertSafeWritePath } from "./safe-path.ts";
 import { defaultExec, defaultSources, type Exec, type Source } from "./sources.ts";
+import { serveHttp } from "./mcp/http.ts";
 import { serveStdio } from "./mcp/server.ts";
 import { loadStore } from "./store.ts";
 
@@ -20,7 +23,7 @@ export const RUN_CAP = 200;
 export const VERSION = "0.1.0";
 
 const USAGE =
-  "usage: cairn --version | cairn lint [dir] | cairn init [--import] [dir] | cairn check [dir] [--fail-on-stale] [--write] [--repo dir] | cairn draft-context --pr <github://owner/repo/pull/N> | cairn propose [--store dir] --drafted-by <agent|uri> [file|-] | cairn mcp [--store dir] | cairn ci --pr <N> --repo <owner/repo> --store <dir> --base <sha> --drafter <login> --pr-body-file <f> --changed-files <f> --reviews-file <f> [--repo-dir dir]\n";
+  "usage: cairn --version | cairn lint [dir] | cairn init [--import] [dir] | cairn check [dir] [--fail-on-stale] [--write] [--repo dir] | cairn draft-context --pr <github://owner/repo/pull/N> | cairn propose [--store dir] --drafted-by <agent|uri> [file|-] | cairn mcp [--http port] [--store dir] | cairn ci --pr <N> --repo <owner/repo> --store <dir> --base <sha> --drafter <login> --pr-body-file <f> --changed-files <f> --reviews-file <f> [--repo-dir dir]\n";
 
 export type Deps = { makeSources?: (repoDir: string) => Source[]; exec?: Exec; readStdin?: () => Promise<string> };
 
@@ -74,16 +77,41 @@ async function run(argv: string[], deps: Deps): Promise<number> {
 }
 
 async function mcp(rest: string[]): Promise<number> {
-  const ok = rest.length === 0 || (rest.length === 2 && rest[0] === "--store" && !(rest[1] as string).startsWith("-"));
-  if (!ok) {
+  let values: { store?: string; http?: string };
+  try {
+    ({ values } = parseArgs({ args: rest, options: { store: { type: "string" }, http: { type: "string" } } }));
+  } catch {
     process.stderr.write(USAGE);
     return 2;
   }
-  const given = rest[1];
+  const port = values.http === undefined ? undefined : Number(values.http);
+  if (port !== undefined && !(String(port) === values.http && Number.isInteger(port) && port >= 0 && port <= 65535)) {
+    process.stderr.write(USAGE);
+    return 2;
+  }
+  const given = values.store;
   const root = await findRepoRoot(process.cwd(), process.cwd());
   const store = given === undefined ? () => resolveStore(root) : () => assertSafeStoreDir(given);
-  process.stderr.write(`cairn mcp: serving ${await store()} (read-only)\n`);
-  await serveStdio(store);
+  const dir = await store();
+  if ((await stat(dir).catch(() => null)) === null)
+    process.stderr.write(`cairn mcp: warning: no knowledge store at ${dir}\n`);
+  if (port === undefined) {
+    process.stderr.write(`cairn mcp: serving ${dir} (read-only)\n`);
+    await serveStdio(store);
+    return 0;
+  }
+  const token = process.env["CAIRN_MCP_TOKEN"];
+  if (!token) throw new Error("CAIRN_MCP_TOKEN must be set to use --http");
+  const http = await serveHttp(store, { port, token });
+  const closed = new Promise((done) => http.once("close", done));
+  const stop = (): void => {
+    http.close();
+    http.closeAllConnections();
+  };
+  process.once("SIGTERM", stop).once("SIGINT", stop);
+  process.stderr.write(`cairn mcp: serving ${dir} on port ${(http.address() as AddressInfo).port} (read-only)\n`);
+  await closed;
+  process.off("SIGTERM", stop).off("SIGINT", stop);
   return 0;
 }
 

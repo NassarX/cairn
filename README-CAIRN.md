@@ -22,14 +22,15 @@ It does:
 - set up a store, and import pointers to existing ADRs and agent files (`cairn init --import`);
 - check in CI that a PR carries a closing note, and that `confirmed` items have an approving review from another account;
 - ship a skill that tells an agent how to draft a closing note as `inferred` or `unknown` items;
-- serve items to an agent over a read-only MCP server on stdio.
+- serve items to an agent over a read-only MCP server, on stdio or over HTTP with a bearer token;
+- ship templates and [steps](docs/deploy-with-qm.md#5-run-cairn-inside-qm) to run that server and the `cairn` command
+  inside QM on the `docker` target. Tried once, in a local QM. Everyone who can use that QM can search the items.
 
 It does not:
 
 - call a model, or connect to chat or ticket systems;
 - have a use ledger, owner routing, staleness reports, or an "agreed against built" check;
 - load plug-ins, sandbox anything, or change how QM behaves;
-- serve MCP over HTTP, so QM cannot attach the Cairn server;
 - work as a QM skill pack straight from this fork, which is larger than QM's pack size limit;
 - come as an npm package or a container image of its own.
 
@@ -47,9 +48,12 @@ What has run on real GitHub, and nothing more:
 A headless Claude Code run used `cairn mcp` on the three items in `knowledge/`: it connected, listed the tools, and
 called `search_items` and `get_item`.
 
+In a local QM on the `docker` target, built from this fork, an agent answered from a served item with its grade and
+source, and drafted items from a merged PR with the closing-note skill, using the asker's own saved token.
+
 Not tested: a `confirmed` item passing with a real approving review; on GitHub, `cairn ci` reaching the commit lookup,
-commits made through GitHub's web flow, and "Dismiss stale pull request approvals"; any QM deployment, including an
-agent using the skill in a QM instance. QM cannot attach the MCP server in 0.1. There is a smoke eval
+commits made through GitHub's web flow, and "Dismiss stale pull request approvals"; any other kind of QM
+deployment. There is a smoke eval
 harness in `packages/cairn/eval`; no results are claimed.
 
 ## Run it in containers
@@ -221,12 +225,15 @@ permissions:
 
 ### MCP server
 
-`cairn mcp [--store dir]` serves the store to an agent over stdio (MCP). It is read-only: the only tools are
+`cairn mcp [--store dir]` serves the store to an agent over stdio (MCP). With `--http <port>` it serves it over HTTP
+instead (see below). It is read-only: the only tools are
 `search_items` (`query`, up to 500 characters; `limit`, default 5, at most 20) and `get_item` (`id`), both marked
-`readOnlyHint`. There is no write tool, resource or prompt, and no network access. It takes no path argument; `--store`
+`readOnlyHint`. There is no write tool, resource or prompt, and the server makes no network calls of its own. It takes no
+path argument; `--store`
 and the default store go through the same guards as `lint` (inside the repository root, no symlink). Diagnostics go to
 stderr; stdout carries protocol frames only. The server reads the store again, through the same guards, on every tool
-call, so an item marked `stale` mid-session is hidden on the next call. With 300 items a call took about 60 ms here,
+call, so an item marked `stale` mid-session is hidden on the next call. Calls that arrive while a read is running share
+that read. With 300 items a call took about 60 ms here,
 with 500 about 100 ms.
 
 Register it in the project's `.mcp.json` (no secrets, project-relative). In this repo, with the containers, after the
@@ -268,14 +275,19 @@ string fields. Against text written to instruct an agent, the untrusted-data hea
 the header asks the agent to treat item text as data, and `lint` rejects some instruction-like text. Neither stops an
 agent that follows the text anyway.
 
+Over HTTP the server listens at `/mcp` on the port you give, and every request needs `Authorization: Bearer` with the
+value of `CAIRN_MCP_TOKEN` (32 characters or more, no whitespace). It speaks plain HTTP and does not cap open
+connections, so keep it on an internal network. [SECURITY-CAIRN.md](SECURITY-CAIRN.md#the-http-server) has the rest.
+
 ### Using the closing-note skill
 
 `packages/cairn/skills/cairn-closing-note/SKILL.md` tells an agent how to draft a closing note when a PR closes: run
-`cairn draft-context`, read the PR and tickets with read-only `gh` commands, write the drafts to a file under `/tmp`,
+`cairn draft-context`, read the PR and tickets with read-only `gh` commands (cloning the repository first if it has no
+checkout), write the drafts to a file under `/tmp`,
 then pass that file to `cairn propose`, which writes to `<store>/proposed/`. The agent's allowlist must permit that one
 file write: in our test, Claude Code blocked drafts piped in as JSON inside a shell command.
 Nothing enforces this: run the agent with a tool allowlist. Everything lands there as `inferred` or `unknown`, for a
-person to review and confirm later. The skill has an explicit "Tools you may use" allowlist; give the agent only a read-only, fine-grained token (`pull-requests: read`, `issues: read`, `contents: read`). Copy the skill folder into your agent's skills directory to use it. The folder holds instructions only: the agent also
+person to review and confirm later. The agent also puts the full text of each draft in its reply. The skill has an explicit "Tools you may use" allowlist; give the agent only a read-only, fine-grained token (`pull-requests: read`, `issues: read`, `contents: read`). Copy the skill folder into your agent's skills directory to use it. The folder holds instructions only: the agent also
 needs a `cairn` command and `gh` on its `PATH`. See
 [docs/deploy-with-qm.md](docs/deploy-with-qm.md#3-give-an-agent-the-closing-note-skill).
 

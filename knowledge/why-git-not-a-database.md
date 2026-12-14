@@ -7,12 +7,12 @@ grade: inferred
 status: active
 sources:
   - uri: file:./docs/PLAN.md
-    retrieved: "2026-12-13"
-    digest: sha256:fd42b01bfa35e0599f35fda4579484d39c15d57c2123a4e8a559675b4ac2221d
+    retrieved: "2026-12-14"
+    digest: sha256:6af90b97c2541f7a6326abadb230c3c278b58110a215ad09ca119c316a84df0f
 scope:
   areas:
     - storage
 drafted-by: agent
 ---
 
-The plan lists no server, database or UI of its own as a non-goal, and names QM as the runtime and UI when a team uses it. It says only an approving review produces a confirmed item. The plan does not state the reason in one sentence; the claim joins these two points.
+The plan lists no database or UI of its own, and no service its authors host, as a non-goal, and names QM as the runtime and UI when a team uses it. It says only an approving review produces a confirmed item. The plan does not state the reason in one sentence; the claim joins these two points.
