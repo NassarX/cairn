@@ -161,7 +161,7 @@ const fakeGh: Exec = async (file, args) => {
     });
   if (line === "api repos/acme/demo/pulls/7/files?per_page=100 --jq map(.filename)")
     return json(["src/orders.ts", ADR]);
-  if (line === "api repos/acme/demo/pulls/7/comments") return json([{ id: 555, body: "COMMENT-TEXT secret plan" }]);
+  if (line === "api --paginate repos/acme/demo/pulls/7/comments?per_page=100 --jq .[].id") return json(555);
   throw new Error(`unexpected gh call: ${line}`);
 };
 

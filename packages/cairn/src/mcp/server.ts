@@ -88,7 +88,7 @@ function respond(objs: Record<string, unknown>[], skipped: number, extra: Record
     const text = fit(o, MAX_RESPONSE - used);
     if (text === null) {
       truncated = true;
-      break;
+      continue;
     }
     blocks.push(text);
     used += bytes(text);

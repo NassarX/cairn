@@ -39,8 +39,7 @@ function fakeGh(calls: string[][] = []): Exec {
       );
     if (args[0] === "api" && args[1]?.endsWith("/files?per_page=100"))
       return ok(JSON.stringify(["src/a.ts", "src/b.ts"]));
-    if (args[0] === "api")
-      return ok(JSON.stringify([{ id: 111, body: HOSTILE, user: { login: "octocat" } }, { id: "abc" }, { id: 222 }]));
+    if (args[0] === "api") return ok(`111\n${HOSTILE}\n222\n`);
     throw new Error("unexpected command");
   };
 }
@@ -87,7 +86,7 @@ test("draft-context uses only read commands", async () => {
   assert.deepEqual(calls, [
     ["gh", "pr", "view", "7", "--repo", "octo-org/widgets", "--json", "title,body,closingIssuesReferences,url"],
     ["gh", "api", "repos/octo-org/widgets/pulls/7/files?per_page=100", "--jq", "map(.filename)"],
-    ["gh", "api", "repos/octo-org/widgets/pulls/7/comments"],
+    ["gh", "api", "--paginate", "repos/octo-org/widgets/pulls/7/comments?per_page=100", "--jq", ".[].id"],
   ]);
   for (const c of calls) assert.ok(!c.slice(1).some(isWriteArg), c.join(" "));
   assert.deepEqual(out, {

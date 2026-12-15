@@ -134,7 +134,8 @@ test("a file absent at the review commit fails", async () => {
   const final = withConfirmedBy(confirmedDraft(mkItem()));
   await commitItems(dir, { [F]: final });
   const r = await check(dir, final, reviewCommit, base);
-  assert.deepEqual(r, { ok: false, reason: "item file not present at the review commit" });
+  assert.equal(r.ok, false);
+  assert.match(r.reason ?? "", /^item file not present at the review commit: fatal: /);
 });
 
 test("a review commit that is not an ancestor of HEAD fails", async () => {
@@ -196,7 +197,7 @@ test("git is called with argument arrays and failures fail closed", async () => 
   assert.equal((await run(mk([], true))).reason, `${unchecked}: spawn failed`);
   assert.equal((await run(mk([0, 0]))).reason, "review is not on this pull request");
   assert.equal((await run(mk([0, 128]))).reason, `${unchecked}: fatal: bad object`);
-  assert.equal((await run(mk([0, 1, 128]))).reason, "item file not present at the review commit");
+  assert.equal((await run(mk([0, 1, 128]))).reason, "item file not present at the review commit: fatal: bad object");
   assert.equal((await run(mk([0, 1, 0]))).reason, "item at the review commit could not be read");
   assert.ok(calls.every((c) => c[0] === "git" && c[1] === "-C" && c[2] === "/r"));
   assert.ok(

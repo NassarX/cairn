@@ -160,7 +160,7 @@ test("lint: more than 20 sources on an item is an error (sources-cap); 20 is fin
   );
 });
 
-test("check: at most 200 source fetches per run; extra items are unreachable with 'run cap'", async () => {
+test("check: every source is fetched, however many items the store holds", async () => {
   const dir = await mkdtemp(join(tmpdir(), "cairn-cap-"));
   const k = join(dir, "knowledge");
   await mkdir(k);
@@ -188,8 +188,7 @@ test("check: at most 200 source fetches per run; extra items are unreachable wit
   } finally {
     process.stdout.write = w;
   }
-  assert.equal(fetches, 200);
-  assert.match(out, /^i204\.md: unreachable .*run cap/m);
-  assert.match(out, /^i199\.md: unchanged /m);
-  assert.match(out, /200 unchanged, 5 unreachable|0 changed, 200 unchanged, 5 unreachable/);
+  assert.equal(fetches, 205);
+  assert.match(out, /^i204\.md: unchanged /m);
+  assert.match(out, /0 changed, 205 unchanged, 0 unreachable/);
 });

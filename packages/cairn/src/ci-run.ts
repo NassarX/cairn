@@ -5,7 +5,7 @@ import { cleanStore, resolveStore } from "./config.ts";
 import { parseReviewUri, verifyConfirmations, type Review } from "./confirm.ts";
 import { presentAtBase, verifyConfirmedContent } from "./confirm-git.ts";
 import type { Finding } from "./findings.ts";
-import { lintLoaded } from "./lint.ts";
+import { displayText, lintLoaded } from "./lint.ts";
 import { listPrCommits, verifyNotCommitter, type PrCommit } from "./pr-commits.ts";
 import { assertSafeReadPath, isSafeRelPath } from "./safe-path.ts";
 import { defaultExec, type Exec } from "./sources.ts";
@@ -144,11 +144,13 @@ export async function ciCommand(rest: string[], usage: string, exec: Exec = defa
     "nested-config",
     nestedConfig ? { ok: false, reason: "nested cairn.config.json changed; needs owner review" } : { ok: true },
   );
-  const prStore = await resolveStore(repoDir).then(
-    (s) => resolve(s),
-    () => null,
+  report(
+    "store",
+    await resolveStore(repoDir).then(
+      (s) => (resolve(s) === resolve(store) ? { ok: true } : { ok: false, reason: "store differs from base" }),
+      (e: unknown) => ({ ok: false, reason: displayText(e instanceof Error ? e.message : String(e)) }),
+    ),
   );
-  report("store", prStore === resolve(store) ? { ok: true } : { ok: false, reason: "store differs from base" });
   const links = errors.some((f) => f.rule === "symlink-skipped");
   report("symlinks", links ? { ok: false, reason: "symlink in store" } : { ok: true });
   let added = 0;
