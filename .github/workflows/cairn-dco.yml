@@ -1,0 +1,39 @@
+name: cairn-dco
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dco:
+    name: DCO sign-off
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Require a Signed-off-by line that matches each author
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet https://github.com/yc-software/qm.git main
+          commits=$(git rev-list "$BASE_SHA..$HEAD_SHA" --not FETCH_HEAD)
+          failed=0
+          for sha in $commits; do
+            email=$(git log -1 --format='%ae' "$sha")
+            signoffs=$(git log -1 --format='%(trailers:key=Signed-off-by,valueonly)' "$sha")
+            if ! grep -iF "<$email>" <<<"$signoffs" >/dev/null; then
+              echo "missing Signed-off-by for the author: $(git log -1 --format='%h %s' "$sha")" >&2
+              failed=1
+            fi
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "Sign off each commit with: git commit -s. See CONTRIBUTING-CAIRN.md." >&2
+            exit 1
+          fi

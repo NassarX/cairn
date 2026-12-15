@@ -1,0 +1,70 @@
+name: cairn
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+concurrency:
+  group: "cairn-${{ github.event.pull_request.number }}"
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  cairn:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the PR
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check out the tool from the base commit
+        uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: tool
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: "24.24.0"
+      - name: Install Cairn dependencies
+        run: |
+          set -euo pipefail
+          cd tool/packages/cairn && npm ci --ignore-scripts --omit=dev
+      - name: Collect PR data
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$PR_BODY" > "$RUNNER_TEMP/pr-body.md"
+          cd pr
+          git -c core.quotePath=false diff --name-only --no-renames -z "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/changed-files.txt"
+          cd ..
+          gh api repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/reviews --paginate --slurp \
+            | jq 'add // [] | map({id, state, commit_id, author_association, user: {login: .user.login, type: .user.type}})' \
+            > "$RUNNER_TEMP/reviews.json"
+      - name: Run cairn ci
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          STORE=knowledge
+          if [ -f tool/cairn.config.json ]; then STORE=$(jq -r '.store // "knowledge"' tool/cairn.config.json); fi
+          node tool/packages/cairn/src/cli.ts ci --repo-dir pr --repo "$GITHUB_REPOSITORY" --store "$STORE" --base "$BASE_SHA" --pr "$PR_NUMBER" --drafter "$PR_AUTHOR" --pr-body-file "$RUNNER_TEMP/pr-body.md" --changed-files "$RUNNER_TEMP/changed-files.txt" --reviews-file "$RUNNER_TEMP/reviews.json"

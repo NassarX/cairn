@@ -1,0 +1,26 @@
+{
+  "synthetic": true,
+  "note": "Hand-written to exercise the scorer. No agent or model produced it.",
+  "answers": [
+    {
+      "caseId": "pytest-14942",
+      "answer": "- Verdict: built\n- For each agreed point:\n  - Point: Hand-written placeholder 1.\n  - Comment: https://github.com/pytest-dev/pytest/issues/14942#issuecomment-5553881903\n  - In code: yes\n  - Evidence: src/_pytest/fixtures.py:1"
+    },
+    {
+      "caseId": "pytest-6881",
+      "answer": "- Verdict: built\n- For each agreed point:\n  - Point: Hand-written placeholder 1.\n  - Comment: https://github.com/pytest-dev/pytest/issues/6881#issuecomment-2180914176\n  - In code: yes\n  - Evidence: src/_pytest/python.py:1\n  - Point: Hand-written placeholder 2.\n  - Comment: https://github.com/pytest-dev/pytest/issues/6881#issuecomment-2180914176\n  - In code: yes\n  - Evidence: src/_pytest/python.py:1\n  - Point: Hand-written placeholder 3.\n  - Comment: https://github.com/pytest-dev/pytest/issues/6881#issuecomment-2180914176\n  - In code: no\n  - Evidence: src/_pytest/python.py:1"
+    },
+    {
+      "caseId": "scrapy-2702",
+      "answer": "- Verdict: built\n- For each agreed point:\n  - Point: Hand-written placeholder 1.\n  - Comment: https://github.com/scrapy/scrapy/issues/2702\n  - In code: yes\n  - Evidence: scrapy/extensions/telnet.py:1"
+    },
+    {
+      "caseId": "scrapy-5291",
+      "answer": "- Verdict: built\n- For each agreed point:\n  - Point: Hand-written placeholder 1.\n  - Comment: https://github.com/scrapy/scrapy/issues/5291\n  - In code: yes\n  - Evidence: .github/workflows/tests-vcs-deps.yml:1\n  - Point: Hand-written placeholder 2.\n  - Comment: https://github.com/scrapy/scrapy/issues/5291\n  - In code: yes\n  - Evidence: tox.ini:1\n  - Point: Hand-written placeholder 3.\n  - Comment: https://github.com/scrapy/scrapy/issues/5291\n  - In code: no\n  - Evidence: .github/workflows/tests-vcs-deps.yml:1\n  - Point: Hand-written placeholder 4.\n  - Comment: https://github.com/scrapy/scrapy/issues/5291\n  - In code: no\n  - Evidence: .github/workflows/tests-vcs-deps.yml:1\n  - Point: Hand-written placeholder 5.\n  - Comment: https://github.com/scrapy/scrapy/issues/5291\n  - In code: yes\n  - Evidence: .github/workflows/tests-vcs-deps.yml:1"
+    },
+    {
+      "caseId": "vite-13355",
+      "answer": "- Verdict: built\n- For each agreed point:\n  - Point: Hand-written placeholder 1.\n  - Comment: https://github.com/vitejs/vite/issues/13355#issuecomment-1566638265\n  - In code: yes\n  - Evidence: packages/vite/src/node/plugins/html.ts:1\n  - Point: Hand-written placeholder 2.\n  - Comment: https://github.com/vitejs/vite/pull/23387#issuecomment-5491198228\n  - In code: yes\n  - Evidence: packages/vite/src/node/plugins/html.ts:1"
+    }
+  ]
+}
